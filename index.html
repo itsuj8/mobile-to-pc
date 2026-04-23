@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Transfer Server</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            background: #e8ecff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.drag-over {
+            background: #d0d8ff;
+            border-color: #764ba2;
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .upload-btn, .refresh-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .upload-btn:hover, .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .upload-btn:active, .refresh-btn:active {
+            transform: translateY(0);
+        }
+
+        .file-list {
+            margin-top: 20px;
+        }
+
+        .file-item {
+            background: #f8f9ff;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.3s;
+        }
+
+        .file-item:hover {
+            background: #e8ecff;
+        }
+
+        .file-info {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+            word-break: break-word;
+        }
+
+        .file-size {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .download-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .download-btn:hover {
+            background: #764ba2;
+            transform: scale(1.05);
+        }
+
+        .status-message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            display: none;
+        }
+
+        .status-message.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .status-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+
+        .status-message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            display: block;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-style: italic;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .selected-files {
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            background: #f8f9ff;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .selected-file-item {
+            padding: 8px;
+            background: white;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .remove-file-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+
+        .upload-all-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 15px rgba(40, 167, 69, 0.4);
+            width: 100%;
+        }
+
+        .upload-all-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(40, 167, 69, 0.6);
+        }
+
+        .upload-all-btn:disabled {
+            background: #999;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2em;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .file-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .download-btn {
+                margin-top: 10px;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📁 File Transfer Server</h1>
+
+        <!-- Upload Section -->
+        <div class="card">
+            <h2>📤 Upload to PC</h2>
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">☁️</div>
+                <p style="font-size: 1.2em; margin-bottom: 10px;">Tap here to select files</p>
+                <p style="color: #666;">Files will be saved to the 'receive' folder on PC</p>
+                <input type="file" id="fileInput" multiple>
+                <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                    📂 Choose Files
+                </button>
+            </div>
+
+            <div id="selectedFilesContainer" style="display: none;">
+                <h3 style="margin-top: 20px; color: #667eea;">Selected Files:</h3>
+                <div id="selectedFiles" class="selected-files"></div>
+                <button id="uploadAllBtn" class="upload-all-btn" onclick="uploadSelectedFiles()">
+                    ⬆️ Upload All Files
+                </button>
+            </div>
+
+            <div id="uploadStatus" class="status-message"></div>
+            <div id="uploadProgress" style="display: none; margin-top: 15px;">
+                <div style="background: #e0e0e0; border-radius: 10px; overflow: hidden; height: 30px;">
+                    <div id="progressBar" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); height: 100%; width: 0%; transition: width 0.3s; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                        <span id="progressText">0%</span>
+                    </div>
+                </div>
+                <div id="uploadSpeed" style="text-align: center; margin-top: 10px; color: #666; font-size: 0.9em;"></div>
+            </div>
+        </div>
+
+        <!-- Download Section -->
+        <div class="card">
+            <h2>📥 Download from PC</h2>
+            <p style="margin-bottom: 15px; color: #666;">
+                Files from the 'sent' folder on your PC
+            </p>
+            <button class="refresh-btn" onclick="loadFiles()">🔄 Refresh List</button>
+            <div id="fileList" class="file-list">
+                <div class="loading">Loading files...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const fileList = document.getElementById('fileList');
+        const selectedFilesContainer = document.getElementById('selectedFilesContainer');
+        const selectedFilesDiv = document.getElementById('selectedFiles');
+        const uploadAllBtn = document.getElementById('uploadAllBtn');
+
+        let selectedFilesList = [];
+
+        // Load files on page load
+        window.addEventListener('load', loadFiles);
+
+        // Upload area click
+        uploadArea.addEventListener('click', (e) => {
+            if (e.target !== fileInput && !e.target.classList.contains('upload-btn')) {
+                fileInput.click();
+            }
+        });
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('drag-over');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('drag-over');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-over');
+            const files = Array.from(e.dataTransfer.files);
+            addFilesToSelection(files);
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            addFilesToSelection(files);
+            fileInput.value = ''; // Reset input to allow selecting same files again
+        });
+
+        // Add files to selection list
+        function addFilesToSelection(files) {
+            files.forEach(file => {
+                // Check if file already exists
+                const exists = selectedFilesList.some(f => f.name === file.name && f.size === file.size);
+                if (!exists) {
+                    selectedFilesList.push(file);
+                }
+            });
+            updateSelectedFilesList();
+        }
+
+        // Update the selected files display
+        function updateSelectedFilesList() {
+            if (selectedFilesList.length === 0) {
+                selectedFilesContainer.style.display = 'none';
+                return;
+            }
+
+            selectedFilesContainer.style.display = 'block';
+            selectedFilesDiv.innerHTML = '';
+
+            selectedFilesList.forEach((file, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'selected-file-item';
+                fileItem.innerHTML = `
+                    <div>
+                        <strong>${file.name}</strong>
+                        <div style="font-size: 0.9em; color: #666;">${formatFileSize(file.size)}</div>
+                    </div>
+                    <button class="remove-file-btn" onclick="removeFile(${index})">✕ Remove</button>
+                `;
+                selectedFilesDiv.appendChild(fileItem);
+            });
+        }
+
+        // Remove file from selection
+        function removeFile(index) {
+            selectedFilesList.splice(index, 1);
+            updateSelectedFilesList();
+        }
+
+        // Upload all selected files
+        async function uploadSelectedFiles() {
+            if (selectedFilesList.length === 0) return;
+
+            const uploadProgress = document.getElementById('uploadProgress');
+            const progressBar = document.getElementById('progressBar');
+            const progressText = document.getElementById('progressText');
+            const uploadSpeed = document.getElementById('uploadSpeed');
+
+            uploadAllBtn.disabled = true;
+            uploadStatus.className = 'status-message info';
+            uploadStatus.textContent = `Uploading ${selectedFilesList.length} file(s)...`;
+            uploadStatus.style.display = 'block';
+
+            let successCount = 0;
+            let failCount = 0;
+
+            for (let i = 0; i < selectedFilesList.length; i++) {
+                const file = selectedFilesList[i];
+                
+                uploadStatus.className = 'status-message info';
+                uploadStatus.textContent = `Uploading file ${i + 1} of ${selectedFilesList.length}: ${file.name}`;
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                try {
+                    uploadProgress.style.display = 'block';
+                    progressBar.style.width = '0%';
+                    progressText.textContent = '0%';
+                    uploadSpeed.textContent = `Uploading ${file.name}...`;
+
+                    const startTime = Date.now();
+                    let lastLoaded = 0;
+                    let lastTime = startTime;
+
+                    const xhr = new XMLHttpRequest();
+
+                    // Track upload progress
+                    xhr.upload.addEventListener('progress', (e) => {
+                        if (e.lengthComputable) {
+                            const percentComplete = (e.loaded / e.total) * 100;
+                            progressBar.style.width = percentComplete + '%';
+                            progressText.textContent = Math.round(percentComplete) + '%';
+
+                            // Calculate speed
+                            const currentTime = Date.now();
+                            const timeDiff = (currentTime - lastTime) / 1000;
+                            const bytesDiff = e.loaded - lastLoaded;
+                            
+                            if (timeDiff > 0.5) {
+                                const speed = bytesDiff / timeDiff;
+                                const speedMB = (speed / (1024 * 1024)).toFixed(2);
+                                const remainingBytes = e.total - e.loaded;
+                                const remainingTime = remainingBytes / speed;
+                                const remainingMin = Math.floor(remainingTime / 60);
+                                const remainingSec = Math.floor(remainingTime % 60);
+                                
+                                uploadSpeed.textContent = `${speedMB} MB/s - ${remainingMin}m ${remainingSec}s remaining`;
+                                
+                                lastLoaded = e.loaded;
+                                lastTime = currentTime;
+                            }
+                        }
+                    });
+
+                    // Wait for completion
+                    await new Promise((resolve, reject) => {
+                        xhr.addEventListener('load', () => {
+                            if (xhr.status === 200) {
+                                successCount++;
+                                resolve();
+                            } else {
+                                failCount++;
+                                reject(new Error('Upload failed'));
+                            }
+                        });
+                        xhr.addEventListener('error', () => {
+                            failCount++;
+                            reject(new Error('Network error'));
+                        });
+                        xhr.open('POST', '/upload');
+                        xhr.send(formData);
+                    });
+
+                } catch (error) {
+                    console.error('Upload error:', error);
+                    failCount++;
+                }
+
+                // Small delay between files
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+
+            // Show final status
+            uploadProgress.style.display = 'none';
+            
+            if (failCount === 0) {
+                uploadStatus.className = 'status-message success';
+                uploadStatus.textContent = `✓ All ${successCount} file(s) uploaded successfully!`;
+            } else if (successCount === 0) {
+                uploadStatus.className = 'status-message error';
+                uploadStatus.textContent = `✗ All uploads failed`;
+            } else {
+                uploadStatus.className = 'status-message success';
+                uploadStatus.textContent = `✓ ${successCount} succeeded, ${failCount} failed`;
+            }
+
+            // Clear selection after upload
+            selectedFilesList = [];
+            updateSelectedFilesList();
+            uploadAllBtn.disabled = false;
+
+            setTimeout(() => {
+                uploadStatus.style.display = 'none';
+            }, 5000);
+        }
+
+        // Load files from server
+        async function loadFiles() {
+            fileList.innerHTML = '<div class="loading">Loading files...</div>';
+
+            try {
+                const response = await fetch('/list-files');
+                const files = await response.json();
+
+                if (files.length === 0) {
+                    fileList.innerHTML = '<div class="empty-state">No files available for download<br>📂 Place files in the \'sent\' folder on your PC</div>';
+                } else {
+                    fileList.innerHTML = '';
+                    files.forEach(file => {
+                        const fileItem = createFileItem(file);
+                        fileList.appendChild(fileItem);
+                    });
+                }
+            } catch (error) {
+                fileList.innerHTML = '<div class="empty-state" style="color: #721c24;">Error loading files</div>';
+            }
+        }
+
+        // Create file item element
+        function createFileItem(file) {
+            const div = document.createElement('div');
+            div.className = 'file-item';
+
+            const fileInfo = document.createElement('div');
+            fileInfo.className = 'file-info';
+
+            const fileName = document.createElement('div');
+            fileName.className = 'file-name';
+            fileName.textContent = file.name;
+
+            const fileSize = document.createElement('div');
+            fileSize.className = 'file-size';
+            fileSize.textContent = formatFileSize(file.size);
+
+            fileInfo.appendChild(fileName);
+            fileInfo.appendChild(fileSize);
+
+            const downloadBtn = document.createElement('button');
+            downloadBtn.className = 'download-btn';
+            downloadBtn.textContent = '⬇️ Download';
+            downloadBtn.onclick = () => downloadFile(file.name);
+
+            div.appendChild(fileInfo);
+            div.appendChild(downloadBtn);
+
+            return div;
+        }
+
+        // Download file
+        function downloadFile(filename) {
+            window.location.href = `/download/${encodeURIComponent(filename)}`;
+        }
+
+        // Format file size
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+    </script>
+</body>
+</html>
